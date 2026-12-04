@@ -20,6 +20,14 @@
 
 set -euo pipefail
 
+GDMOUNT_VERSION=0.0.1
+case "${1:-}" in
+  --version|-V|version)
+    printf 'gdmount %s\n' "$GDMOUNT_VERSION"
+    exit 0
+    ;;
+esac
+
 # Localization: GDMOUNT_UI_LANG=uk|en. System locale is used by default.
 gdmount_detect_lang() {
   local v
@@ -72,9 +80,6 @@ STATE_DIR="$HOME/.config/rclone-gdrive-setup"
 CONF_FILE="$STATE_DIR/config"
 SYNC_LOCK="$STATE_DIR/sync.lock"
 SYNC_LOCKED=0
-COMMAND="${1-install}"
-if (($#)); then shift; fi
-[[ "$COMMAND" == refresh ]] && COMMAND=sync
 
 cleanup() {
   if [[ "${RESTORE_RUNNING_UNITS:-0}" == 1 ]]; then restore_running_units || true; fi
@@ -82,6 +87,59 @@ cleanup() {
   if [[ -n "${GDMOUNT_BOOTSTRAP_DIR:-}" ]]; then rm -rf -- "$GDMOUNT_BOOTSTRAP_DIR"; fi
 }
 trap cleanup EXIT
+
+has_terminal() { { : </dev/tty; } 2>/dev/null; }
+
+read_input() {
+  local terminal_fd result=0
+  { exec {terminal_fd}</dev/tty; } 2>/dev/null || return 1
+  IFS= read -r -p "$1" REPLY <&"$terminal_fd" || result=$?
+  exec {terminal_fd}<&-
+  return "$result"
+}
+
+choose_command() {
+  local -a commands=(install sync mode local sync-mode status start stop switch-account uninstall help)
+  local index
+  local GDMOUNT_UI_LANG="${GDMOUNT_UI_LANG:-$(gdmount_detect_lang)}"
+  for index in "${!commands[@]}"; do
+    printf '%2d) %s\n' "$((index + 1))" "${commands[index]}"
+  done
+  while read_input "$(_ "Введіть номер або назву команди (Enter — вийти): ")"; do
+    [[ -n "$REPLY" ]] || exit 0
+    for index in "${!commands[@]}"; do
+      if [[ "$REPLY" == "$((index + 1))" || "$REPLY" == "${commands[index]}" ]]; then
+        COMMAND="${commands[index]}"
+        return 0
+      fi
+    done
+    printf '%s\n' "$(_ "Оберіть команду зі списку.")" >&2
+  done
+  exit 0
+}
+
+if [[ "${GDMOUNT_SOURCE##*/}" != gdmount ]]; then
+  COMMAND=install
+  case "${1:-}" in
+    install) shift ;;
+    help) COMMAND=help; shift ;;
+    ""|-*) ;;
+    *)
+      GDMOUNT_UI_LANG="${GDMOUNT_UI_LANG:-$(gdmount_detect_lang)}"
+      _ "Для цієї команди використайте gdmount. install.sh запускає встановлення." >&2
+      printf '\n' >&2
+      exit 1
+      ;;
+  esac
+elif (($#)); then
+  COMMAND="$1"
+  shift
+elif has_terminal; then
+  choose_command
+else
+  COMMAND=help
+fi
+[[ "$COMMAND" == refresh ]] && COMMAND=sync
 
 acquire_sync_lock() {
   command -v flock >/dev/null 2>&1 || return 2
@@ -221,16 +279,6 @@ warn() { local m; m="$(_ "$@")"; echo "    ${C_YELLOW}!${C_RESET} $m"; }
 err()  { local m; m="$(_ "$@")"; echo "${C_RED}✘ $m${C_RESET}" >&2; }
 die()  { err "$@"; exit 1; }
 
-has_terminal() { { : </dev/tty; } 2>/dev/null; }
-
-read_input() {
-  local terminal_fd result=0
-  { exec {terminal_fd}</dev/tty; } 2>/dev/null || return 1
-  IFS= read -r -p "$1" REPLY <&"$terminal_fd" || result=$?
-  exec {terminal_fd}<&-
-  return "$result"
-}
-
 ask() {
   # ask "Question?" -> 0 for yes
   [[ $ASSUME_YES -eq 1 ]] && return 0
@@ -252,7 +300,7 @@ offline and there is no size limit except free disk space. Changes can be synced
 manually or in the background with a chosen interval.
 
 Usage: gdmount COMMAND [OPTIONS]
-Running install.sh without a command starts installation.
+Run gdmount without arguments to choose a command. Run ./install.sh to install.
 
 Commands:
   install [options]         install, download and mount
@@ -277,6 +325,7 @@ Install options:
   --sync-interval TIME   auto-sync interval, for example 30m or 2h
   --poll-interval TIME   legacy alias; 0 disables background sync
   --yes, -y              do not ask for confirmation
+  -V, --version          show version
   -h, --help             show help
 
 Interface language: GDMOUNT_UI_LANG=uk|en
@@ -291,7 +340,7 @@ gdmount - Google Drive як локальний пристрій
 можна синхронізувати вручну або у фоні з вибраним інтервалом.
 
 Використання: gdmount КОМАНДА [ОПЦІЇ]
-Запуск install.sh без команди одразу починає встановлення.
+Запустіть gdmount без аргументів, щоб вибрати команду. Для встановлення запустіть ./install.sh.
 
 Команди:
   install [опції]           встановити, завантажити й змонтувати
@@ -316,6 +365,7 @@ gdmount - Google Drive як локальний пристрій
   --sync-interval ЧАС    інтервал авто-синхронізації, наприклад 30m або 2h
   --poll-interval ЧАС    старий псевдонім; 0 вимикає фонову синхронізацію
   --yes, -y              не питати підтвердження
+  -V, --version          показати версію
   -h, --help             показати довідку
 
 Мова інтерфейсу: GDMOUNT_UI_LANG=uk|en

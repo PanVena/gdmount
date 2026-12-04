@@ -51,6 +51,7 @@ gdmount mode [all|selected]     показати або змінити лока�
 gdmount start | stop            запустити або зупинити диск
 gdmount switch-account [опції]  змінити акаунт Google
 gdmount uninstall [опції]       видалити створені gdmount файли
+gdmount --version               показати версію (0.0.1)
 gdmount --help                  повна довідка
 ```
 

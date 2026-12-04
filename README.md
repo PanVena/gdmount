@@ -47,6 +47,7 @@ gdmount mode [all|selected]     show or change the local scope
 gdmount start | stop            start or stop the drive
 gdmount switch-account [options] switch Google account
 gdmount uninstall [options]     remove gdmount-created files
+gdmount --version               show version (0.0.1)
 gdmount --help                  show full help
 ```
 

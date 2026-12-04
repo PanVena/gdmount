@@ -25,6 +25,9 @@ _() {
 }
 
 declare -gA GDMOUNT_EN=(
+  [$'Для цієї команди використайте gdmount. install.sh запускає встановлення.']=$'Use gdmount for this command. install.sh starts installation.'
+  [$'Введіть номер або назву команди (Enter — вийти): ']=$'Enter a command number or name (Enter to exit): '
+  [$'Оберіть команду зі списку.']=$'Choose a command from the list.'
   [$'Команду встановлено: gdmount (%s)']=$'Command installed: gdmount (%s)'
   [$'%s немає в PATH. Додайте в ~/.bashrc: export PATH="$HOME/.local/bin:$PATH"']=$'%s is not in PATH. Add this to ~/.bashrc: export PATH="$HOME/.local/bin:$PATH"'
   [$'Невідомий пакетний менеджер. Встановіть rclone і fuse3 вручну.']=$'Unknown package manager. Install rclone and fuse3 manually.'
